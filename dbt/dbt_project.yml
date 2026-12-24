@@ -1,0 +1,6 @@
+name: irish_grid
+version: '1.0.0'
+profile: irish_grid
+models:
+  irish_grid:
+    +materialized: view

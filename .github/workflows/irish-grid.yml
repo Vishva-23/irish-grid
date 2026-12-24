@@ -1,0 +1,94 @@
+name: Irish grid warehouse
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: UTC day to fetch (YYYY-MM-DD, blank for yesterday)
+        required: false
+permissions:
+  contents: read
+jobs:
+  kafka-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f compose.stream.yaml -f compose.live.yaml config --quiet
+      - run: pwsh -NoProfile -File ./run_stream.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: irish-grid-stream
+          path: warehouse/stream-status.txt
+  delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: 'python -m pip install --only-binary=:all: -r requirements-delta.txt'
+      - run: python -c "import deltalake, pyarrow"
+      - run: python -m unittest -v test_lakehouse
+      - run: python lakehouse.py load
+      - run: python lakehouse.py read --version 0
+      - run: python lakehouse.py demo
+      - run: python lakehouse_seed.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: irish-grid-delta
+          path: warehouse/delta/IrishGrid-Delta.zip
+  container-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "GRID_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - run: docker compose -f compose.yaml -f compose.cached.yaml config --quiet
+      - run: docker compose build pipeline
+      - run: docker compose run --rm pipeline bash /opt/grid/run.sh demo
+      - run: docker compose run --rm pipeline bash /opt/grid/run.sh demo
+      - run: |
+          result=$(docker compose exec -T postgres psql -U grid -d grid -Atc "select periods, matched, empty_reports from analytics.daily_market where dataset='Sample'")
+          test "$result" = '48|44|2'
+      - run: |
+          docker compose run --rm pipeline bash -ec 'airflow db migrate && airflow dags list | grep irish_grid_backfill'
+          docker compose up -d --wait --wait-timeout 240 monitor
+          curl -fsS http://localhost:18080/health | python -c "import json,sys; h=json.load(sys.stdin); assert all(h[k]['status']=='healthy' for k in ('scheduler','metadatabase'))"
+          docker compose exec -T postgres psql -U grid -d grid -Atc "select count(*) from analytics.fact_pipeline_run where dataset='Sample' and status='success'" | grep -x 2
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install python-dateutil==2.9.0.post0
+      - run: python -m unittest -v
+      - run: python power-bi/build_report.py
+      - run: python -m unittest -v test_power_bi
+      - run: node --check dashboard.js
+      - run: node --check history.js
+      - run: node --test test_dashboard.cjs
+      - run: pwsh -NoProfile -File ./test_upgrade.ps1
+      - run: pwsh -NoProfile -File ./test_stream.ps1
+      - run: python grid.py demo --output .
+      - run: git diff --exit-code -- data.js intervals.csv
+      - name: Fetch market snapshot
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DAY: ${{ inputs.day }}
+        run: |
+          if [ -n "$DAY" ]; then
+            python grid.py sync --day "$DAY"
+          else
+            python grid.py sync
+          fi
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: grid-snapshot
+          path: warehouse/Warehouse/

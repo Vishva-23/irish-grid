@@ -1,0 +1,17 @@
+FROM apache/spark:3.5.5-java17-python3
+USER root
+WORKDIR /app
+COPY requirements-delta.txt .
+RUN python3 -m pip install --no-cache-dir --only-binary=:all: -r requirements-delta.txt kafka-python==2.2.15
+# Resolve the Scala 2.12 connector once during build. Runtime needs no Maven access.
+RUN mkdir -p /state /opt/ivy && chown spark /state /opt/ivy && \
+    printf 'print("Kafka dependencies resolved")\n' > /tmp/resolve.py
+USER spark
+RUN /opt/spark/bin/spark-submit --master 'local[1]' --conf spark.jars.ivy=/opt/ivy \
+    --repositories https://repo.maven.apache.org/maven2 \
+    --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5 /tmp/resolve.py && \
+    test -f /opt/ivy/jars/org.apache.spark_spark-sql-kafka-0-10_2.12-3.5.5.jar
+COPY grid_events.py grid_stream.py lakehouse.py enrich.sql history.js ./
+ENV PYTHONPATH=/app PYSPARK_PYTHON=python3 SPARK_LOCAL_IP=127.0.0.1
+ENTRYPOINT ["/opt/spark/bin/spark-submit","--master","local[2]","--conf","spark.ui.enabled=false","--conf","spark.sql.shuffle.partitions=2","--jars","/opt/ivy/jars/*","/app/grid_stream.py"]
+CMD ["demo"]

@@ -1,0 +1,8 @@
+version: 2
+sources:
+  - name: grid
+    schema: public
+    tables:
+      - name: intervals
+      - name: calendar
+      - name: pipeline_runs

@@ -1,0 +1,10 @@
+**
+!*.py
+!*.sql
+!*.html
+!dashboard.js
+!style.css
+!sample/**
+!dags/**
+!dbt/**
+!run.sh

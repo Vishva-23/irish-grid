@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Irish Grid Intelligence · Wind &amp; settlement prices</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="history.js"></script>
+  <script defer src="dashboard.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><div class="rotor" aria-hidden="true"><i></i><i></i><i></i></div>Irish Grid Intelligence</div>
+  <nav><a href="#quality">Data quality</a><a href="#records">Intervals</a><a class="download" id="download" href="intervals.csv" download>Export CSV ↓</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><p class="eyebrow">Single Electricity Market &nbsp; / &nbsp; All island</p>
+    <h1>Wind &amp; imbalance prices</h1></div>
+    <div class="date"><b id="date"></b><select hidden id="day" aria-label="Delivery day in UTC"></select><span id="mode"></span></div>
+  </div>
+  <div class="summary">
+    <button id="gap" class="tile"></button>
+    <button id="peak" class="tile"></button>
+    <a class="tile" id="coverage" href="#quality"></a>
+  </div>
+  <div class="workspace">
+    <section class="plot">
+      <div class="section-head"><h2>Wind generation <small>MW</small></h2>
+      <div class="legend"><span>Actual</span><span>Forecast</span></div></div>
+      <canvas id="wind" aria-label="Wind generation and forecast. Values available in the intervals table."></canvas>
+      <div class="section-head"><h2>Imbalance price <small>€/MWh</small></h2>
+      <div class="legend"><span class="missing">Missing</span></div></div>
+      <canvas id="prices" aria-label="Settlement prices per half-hour. Values available in the intervals table."></canvas>
+      <input id="slider" type="range" min="0" max="47" aria-label="Inspect half-hour interval">
+    </section>
+    <aside>
+      <div class="section-head"><span class="eyebrow">Interval details</span>
+      <div><button id="prev" aria-label="Previous interval">‹</button> <button id="next" aria-label="Next interval">›</button></div></div>
+      <div id="reading" aria-live="polite"></div>
+      <details><summary>Trace source records</summary><div id="trace"></div></details>
+    </aside>
+  </div>
+  <section id="comparison">
+    <div><h2>Average price by wind output</h2>
+      <p id="basis"></p></div>
+    <div><b>Below forecast</b><strong id="below"></strong></div>
+    <div><b>At or above forecast</b><strong id="above"></strong></div>
+  </section>
+  <section id="quality">
+    <div class="section-head"><h2>Data quality</h2><span id="qualityNote"></span></div>
+    <div id="matrix"></div>
+    <p id="method"></p>
+  </section>
+  <section id="records">
+    <div class="section-head"><h2>Intervals <small id="count"></small></h2>
+    <select aria-label="Filter intervals" id="filter">
+      <option value="all">All intervals</option><option value="missing">Missing prices</option>
+      <option value="short">Wind below forecast</option><option value="negative">Negative prices</option>
+    </select></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Start UTC</th><th>Actual MW</th><th>Forecast MW</th><th>Gap MW</th><th>€/MWh</th><th>Price status</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+  <footer>Vishvasundar Senthilnathan &nbsp; / &nbsp; Sources &nbsp;
+    <a href="https://www.smartgriddashboard.com/">EirGrid</a> ·
+    <a href="https://www.sem-o.com/markets/balancing-market-overview">SEMO BM-026</a>
+   &middot;
+    <a href="power-bi/IrishGrid.zip" download>Power BI project</a> &middot;
+    <a href="sample/IrishGrid-Delta.zip" download>Delta dataset</a>
+  </footer>
+</main>
+</body></html>

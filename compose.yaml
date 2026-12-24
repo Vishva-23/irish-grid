@@ -1,0 +1,87 @@
+name: irish-grid
+x-airflow: &airflow
+  image: irish-grid-pipeline
+  pull_policy: never
+  environment: &airflow-env
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__PARALLELISM: "1"
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/grid/dags
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_META_PASSWORD:-${GRID_PASSWORD}}@airflow-db:5432/airflow
+    AIRFLOW__WEBSERVER__WORKERS: "1"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+  volumes:
+    - metadata:/opt/airflow
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: grid
+      POSTGRES_USER: grid
+      POSTGRES_PASSWORD: ${GRID_PASSWORD:?Set GRID_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grid -d grid"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  airflow-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_META_PASSWORD:-${GRID_PASSWORD}}
+    volumes:
+      - airflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  pipeline:
+    <<: *airflow
+    build: .
+    environment:
+      <<: *airflow-env
+      GRID_PASSWORD: ${GRID_PASSWORD:?Set GRID_PASSWORD in .env}
+      AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      SPARK_LOCAL_IP: 127.0.0.1
+    volumes:
+      - captures:/opt/grid/warehouse
+      - metadata:/opt/airflow
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    command: ["bash", "-ec", "airflow db migrate && exec airflow scheduler"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8974/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+  monitor:
+    <<: *airflow
+    depends_on:
+      pipeline:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18080:8080"
+    command: ["webserver"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+volumes:
+  airflow_pgdata:
+  pgdata:
+  captures:
+  metadata:

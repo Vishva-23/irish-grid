@@ -1,0 +1,10 @@
+warehouse/
+__pycache__/
+*.pyc
+.venv/
+.env
+dbt/target/
+dbt/logs/
+dbt/.user.yml
+power-bi/IrishGrid.tmp
+**/.pbi/

@@ -1,0 +1,26 @@
+# Use the existing runtime with the current project code. Compose merges service
+# mounts by container path, retaining the metadata and captures volumes.
+x-project-files: &project-files
+  - ./dags:/opt/grid/dags:ro
+  - ./dbt/models:/opt/grid/dbt/models:ro
+  - ./dbt/tests:/opt/grid/dbt/tests:ro
+  - ./dbt/dbt_project.yml:/opt/grid/dbt/dbt_project.yml:ro
+  - ./dbt/profiles.yml:/opt/grid/dbt/profiles.yml:ro
+  - ./sample:/opt/grid/sample:ro
+  - ./run.sh:/opt/grid/run.sh:ro
+  - ./feeds.py:/opt/grid/feeds.py:ro
+  - ./grid.py:/opt/grid/grid.py:ro
+  - ./pipeline.py:/opt/grid/pipeline.py:ro
+  - ./publish.py:/opt/grid/publish.py:ro
+  - ./enrich.sql:/opt/grid/enrich.sql:ro
+  - ./gold.sql:/opt/grid/gold.sql:ro
+  - ./operations.sql:/opt/grid/operations.sql:ro
+  - ./schema.sql:/opt/grid/schema.sql:ro
+  - ./index.html:/opt/grid/index.html:ro
+  - ./style.css:/opt/grid/style.css:ro
+  - ./dashboard.js:/opt/grid/dashboard.js:ro
+services:
+  pipeline:
+    volumes: *project-files
+  monitor:
+    volumes: *project-files

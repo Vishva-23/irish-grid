@@ -1,0 +1,130 @@
+* { box-sizing: border-box }
+:root {
+  --ink: #122e2b;
+  --teal: #007761;
+  --muted: #546962;
+  --border: #d7e1da;
+  --paper: #f3f6f1;
+  --accent: #c6f39c;
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+body, h1, h2, p { margin: 0 }
+.wrap { width: min(1190px, 92%); margin: auto }
+header, aside { background: #103c34; color: white }
+.top, .section-head, .intro, nav, .brand, .legend, .summary, .workspace {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.top { min-height: 72px }
+.brand { font-size: 19px; font-weight: 650; letter-spacing: -.5px; gap: 12px }
+.rotor { width: 34px; height: 34px; position: relative; transform: rotate(20deg) }
+.rotor i { position: absolute; left: 14px; bottom: 50%; width: 6px; height: 17px;
+  background: var(--accent); border-radius: 100% 0; transform-origin: center bottom }
+.rotor i:nth-child(2) { transform: rotate(120deg) }
+.rotor i:last-child { transform: rotate(240deg) }
+a, button { color: inherit; cursor: pointer; font: inherit }
+a { text-underline-offset: 3px }
+button { border: 0; padding: 0; background: transparent }
+nav, select, footer { font-size: 14px }
+nav a, .tile { text-decoration: none }
+nav a:hover, tbody button:hover { text-decoration: underline }
+.download { background: var(--accent); color: var(--ink); padding: 9px 16px; border-radius: 7px; font-weight: 650 }
+.intro { margin: 38px 0 25px }
+.eyebrow { color: var(--teal); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.65px }
+h1 { font-size: clamp(29px, 4vw, 46px); line-height: 1.2; letter-spacing: -.045em; margin-top: 6px }
+h2 { font-size: 18px; letter-spacing: -.4px; font-weight: 650 }
+small, .date span, .tile span, #method, #qualityNote, .legend, footer { color: var(--muted); font-size: 13px; font-weight: 400 }
+small { margin-left: 5px; letter-spacing: 0 }
+.date { text-align: right }
+.date select { font-weight: 600; margin-bottom: 5px }
+#comparison { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; margin-top: 18px; align-items: center }
+#comparison b, #basis { color: var(--muted); font-size: 13px; font-weight: 400 }
+#comparison strong { display: block; font-size: 19px; font-weight: 600 }
+#basis { max-width: 52ch; margin-top: 5px }
+.date span, .tile span, .tile strong, .tile b { display: block }
+section, .tile, aside { border-radius: 14px; padding: 23px 26px; min-width: 0 }
+section, .tile { background: white; border: 1px solid var(--border) }
+.tile { flex: 1; text-align: left; position: relative; padding: 18px 24px; align-self: stretch }
+.tile:hover { border-color: var(--teal) }
+.tile:after { content: '↗'; position: absolute; top: 16px; right: 20px; color: var(--teal) }
+.tile b { font-size: 14px; font-weight: 600 }
+.tile strong { font-size: 33px; margin: 3px 0; letter-spacing: -.04em; font-weight: 600 }
+.tile strong small { font-size: 16px }
+.workspace, #quality, #records { margin-top: 18px; scroll-margin-top: 12px }
+.workspace { align-items: stretch }
+.plot { flex: 1 }
+.legend { gap: 16px }
+.legend span::before { content: ''; display: inline-block; vertical-align: middle; width: 17px; margin-right: 6px; border-top: 3px solid var(--teal) }
+.legend span+span::before { border-top: 3px dashed #8461c2 }
+.legend span.missing::before { width: 9px; height: 9px; background: #f6cc85; border: none }
+canvas { display: block; width: 100%; height: 222px; cursor: crosshair; touch-action: pan-y }
+#prices { height: 144px }
+input { display: block; width: calc(100% - 58px); margin: 0 12px 0 46px; accent-color: var(--teal); cursor: pointer }
+aside { width: 311px }
+aside .eyebrow, aside a { color: var(--accent) }
+aside button { border: 1px solid #ffffff50; border-radius: 6px; width: 32px; font-size: 20px }
+aside button:hover { background: #ffffff20 }
+aside h2 { font-size: 27px; letter-spacing: -.7px; margin: 12px 0 }
+aside small, aside p { color: #c1d9d3; font-size: 13px }
+dl { margin: 18px 0 }
+dl div { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #ffffff26; font-size: 14px }
+dt { color: #d0e3db }
+dd { margin: 0; font-weight: 600 }
+details { margin-top: 24px; font-size: 13px; overflow-wrap: anywhere }
+summary { color: var(--accent); cursor: pointer }
+#trace p { margin-top: 10px }
+#matrix { margin: 22px 0 15px }
+.track { display: grid; grid-template-columns: 100px repeat(48, minmax(0, 1fr)); gap: 3px; margin: 6px 0; font-size: 13px }
+.track button { background: #58ae95; border-radius: 3px; min-height: 21px }
+.track button.gap { background: #f6cc85 }
+.track button.pending { background: #d7e1da }
+.track button.empty { background: repeating-linear-gradient(45deg,#f6cc85 0 4px,#c3892f 4px 6px) }
+.track button:hover, .track button.selected { outline: 2px solid var(--ink) }
+#method { max-width: 95ch }
+select { padding: 8px; border: 1px solid var(--border); background: white; color: inherit; border-radius: 6px }
+.scroll { overflow: auto; max-height: 390px; margin-top: 18px }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; text-align: right; font-size: 14px }
+th, td { padding: 10px; border-bottom: 1px solid var(--border) }
+th { position: sticky; top: 0; background: var(--paper); font-weight: 600 }
+td:first-child, th:first-child, td:last-child, th:last-child { text-align: left }
+td button { color: var(--teal); font-weight: 600 }
+tr.active { background: #e3f5ec }
+footer { padding: 26px 0 40px }
+@media(max-width: 920px) {
+  .workspace { flex-direction: column }
+  aside { width: auto }
+  .tile { padding: 16px }
+  .tile:after { display: none }
+  .tile strong { font-size: 27px }
+}
+@media(max-width: 680px) {
+  nav a:not(.download) { display: none }
+  .brand { font-size: 15px; gap: 6px }
+  .top { gap: 6px }
+  .download { padding: 8px; font-size: 12px }
+  .summary, .intro { flex-direction: column; align-items: stretch; gap: 8px }
+  .intro { margin: 22px 0 16px }
+  .date { text-align: left; font-size: 14px }
+  #comparison { grid-template-columns: 1fr 1fr; gap: 12px }
+  #comparison div:first-child { grid-column: 1/-1 }
+  #comparison strong { font-size: 16px }
+  #comparison small { display: block; margin: 0 }
+  section, aside { padding: 16px }
+  .tile { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 10px 15px }
+  .tile strong { grid-column: 2; grid-row: 1/3; font-size: 23px }
+  .tile strong small { font-size: 12px }
+  .tile span, .legend { font-size: 11px }
+  .section-head { flex-wrap: wrap; gap: 7px }
+  h2 { font-size: 16px }
+  .track { grid-template-columns: repeat(24,minmax(0,1fr)); gap: 3px }
+  .track span { grid-column: 1/-1 }
+  .track button { min-height: 26px }
+  #wind { height: 185px }
+  .legend { gap: 8px }
+  .legend span::before { width: 10px; margin-right: 3px }
+}

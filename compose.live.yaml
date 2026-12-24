@@ -1,0 +1,25 @@
+name: irish-grid-live
+services:
+  broker:
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+  stream:
+    command: ["consume"]
+    volumes:
+      - stream-state:/state
+  producer:
+    image: irish-grid-stream:local
+    pull_policy: never
+    entrypoint: ["python3", "/app/grid_stream.py"]
+    command: ["publish"]
+    depends_on:
+      broker:
+        condition: service_healthy
+    volumes:
+      - captures:/captures:ro
+volumes:
+  kafka-data:
+  stream-state:
+  captures:
+    external: true
+    name: irish-grid_captures

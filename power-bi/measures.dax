@@ -1,0 +1,17 @@
+Matched intervals =
+COUNTROWS ( FILTER ( Intervals, NOT ISBLANK ( Intervals[eur_mwh] ) && NOT ISBLANK ( Intervals[gap_mw] ) ) ) + 0
+
+Coverage =
+DIVIDE ( [Matched intervals], COUNTROWS ( Intervals ) )
+
+Largest shortfall MW =
+MAXX ( FILTER ( Intervals, Intervals[gap_mw] > 0 ), Intervals[gap_mw] )
+
+Peak observed EUR per MWh =
+MAX ( Intervals[eur_mwh] )
+
+Mean absolute gap MW =
+AVERAGEX ( FILTER ( Intervals, NOT ISBLANK ( Intervals[gap_mw] ) ), ABS ( Intervals[gap_mw] ) )
+
+Pre-delivery MAE MW =
+CALCULATE ( [Mean absolute gap MW], Intervals[forecast_basis] = "pre-delivery" )

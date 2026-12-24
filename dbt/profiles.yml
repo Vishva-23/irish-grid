@@ -1,0 +1,12 @@
+irish_grid:
+  target: local
+  outputs:
+    local:
+      type: postgres
+      host: postgres
+      user: grid
+      password: "{{ env_var('GRID_PASSWORD') }}"
+      port: 5432
+      dbname: grid
+      schema: analytics
+      threads: 1
