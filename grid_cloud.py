@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives import hashes, serialization as ser
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from cloud_collect import collect
+from cloud_collect import MAX_RECORDS, collect
 
 ROOT = Path(__file__).resolve().parent
 PRIVATE = Path.home()/".irish-grid"/"collector.pem"
@@ -56,7 +56,7 @@ def unseal(blob, key, name):
     if len(data) > 8_000_000:
         raise ValueError("Oversized capture")
     doc = json.loads(data)
-    if doc["version"] != 1 or len(doc["records"]) > 10:
+    if doc["version"] != 1 or len(doc["records"]) > MAX_RECORDS:
         raise ValueError("Invalid capture schema")
     return doc
 
@@ -83,7 +83,8 @@ def publish(parent, doc, state, run, pem):
     blob = seal(doc, pem, name)
     receipt = dict(last_poll=doc["started"], archive=name, wind=sum(r["feed"] == "eirgrid"
                    for r in doc["records"]), prices=sum(r["feed"] == "semo" for r in doc["records"]),
-                   warnings=len(doc["warnings"]), published=state)
+                   warnings=len(doc["warnings"]), published=state,
+                   gap_seconds=doc.get("gap_seconds"), outstanding=doc.get("outstanding"))
     with tempfile.TemporaryDirectory() as tmp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp)/"index"),
                    GIT_AUTHOR_NAME="github-actions[bot]", GIT_COMMITTER_NAME="github-actions[bot]",
@@ -108,8 +109,8 @@ def poll():
             or os.getenv("GITHUB_ACTIONS") != "true"):
         raise ValueError("Run this job on the standalone main branch")
     parent = head()
-    state = json.loads(git("show", parent+":status.json"))["published"] if parent else {}
-    doc, state = collect(state)
+    prior = json.loads(git("show", parent+":status.json")) if parent else {}
+    doc, state = collect(prior.get("published", {}), last_poll=prior.get("last_poll"))
     if not doc["records"]:
         raise RuntimeError("No usable observations from either source")
     run = os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"]
@@ -145,7 +146,12 @@ def pull():
         for name in sorted(names, key=lambda n: (n.split("/")[1], tuple(map(int, Path(n).stem.split("-"))))):
             yield from unseal((folder/name).read_bytes(), key, name)["records"]
     result = cloud_replay.replay(observations())
+    from datetime import UTC, datetime
+    stamp = datetime.fromisoformat(result["last_capture_utc"])
+    age = int((datetime.now(UTC)-stamp).total_seconds()//60)
     print(len(names), "polls, latest UTC capture", result["last_capture_utc"])
+    if age > 30:
+        print(f"WARNING: Latest cloud observation is {age} minutes old. Check the Actions schedule.")
     print(cloud_replay.BASE/"summary.json")
 
 

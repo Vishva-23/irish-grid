@@ -84,6 +84,48 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len(doc["records"]),2)
         self.assertEqual(doc["records"][1]["url"],feeds.wind_url(now.date()-timedelta(days=1)))
 
+    def test_delayed_poll_recovers_more_than_eight_and_keeps_real_timestamps(self):
+        def offers(day, save):
+            for i in range(48):
+                dt = datetime.combine(day, datetime.min.time(), UTC) + timedelta(minutes=30*i)
+                yield feeds.MARKET+"/documents/"+feeds.report_name(dt), (dt+timedelta(hours=1)).isoformat()
+
+        def fetch(url):
+            if url.startswith(feeds.WIND):
+                return self.wind
+            self.slot = datetime.strptime(Path(url).name, feeds.REPORT+"_%Y%m%d%H%M.xml").replace(tzinfo=UTC)
+            self.name = feeds.report_name(self.slot)
+            self.pub = self.slot+timedelta(hours=1)
+            return self.get(url)
+
+        start = self.now.replace(hour=22)
+        with patch.object(feeds, "fetch", side_effect=fetch), patch.object(feeds, "reports", offers), \
+                patch.object(collector.time, "sleep"):
+            doc, state = collector.collect({}, lambda:start, self.now.isoformat())
+            self.assertEqual(doc["gap_seconds"], 12*3600)
+            self.assertEqual(len(state), 64)
+            self.assertEqual(len(doc["records"]), 66)
+            self.assertTrue(all(i["seen"] == start.isoformat() for i in doc["records"]))
+            self.assertTrue(all(i["feed"] == "eirgrid" for i in doc["records"][:2]))
+            self.assertEqual(sum(k.startswith("2026-01-02") for k in state), 48)
+            self.assertEqual(doc["outstanding"], 27)
+            path = self.root / "key"
+            blob = cloud.seal(doc, cloud.keys(path), "full")
+            private = cloud.ser.load_pem_private_key(path.read_bytes(), password=None)
+            self.assertEqual(cloud.unseal(blob, private, "full"), doc)
+            later, updated = collector.collect(state, lambda:start, start.isoformat())
+            self.assertEqual(later["outstanding"], 0)
+            self.assertEqual(len(updated), 91)
+
+    def test_timeout_preserves_wind(self):
+        with patch.object(feeds,"fetch",side_effect=self.get), \
+                patch.object(collector.time,"monotonic",side_effect=[0, 0, 302]):
+            doc, state = collector.collect({},lambda:self.now)
+        self.assertEqual(len(doc["records"]), 1)
+        self.assertEqual(doc["records"][0]["feed"], "eirgrid")
+        self.assertEqual(state, {})
+        self.assertIn("time limit", doc["warnings"][0])
+
     def test_isolated_append_only_tree(self):
         repo = self.root / "fixture"
         subprocess.run(["git","init","-q",str(repo)],check=True)
